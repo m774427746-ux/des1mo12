@@ -6,9 +6,17 @@ export interface Service {
   price: number;
 }
 
-export interface InvoiceData {
-  services: Service[];
+export interface InvoiceTheme {
+  primary: string;
+  secondary: string;
+  accent: string;
+}
+
+export interface InvoiceSettings {
   notes: string;
   phone: string;
   email: string;
+  logo: string | null;
+  invoiceNumber: string;
+  theme: InvoiceTheme;
 }
