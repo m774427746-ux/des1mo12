@@ -24,5 +24,12 @@ export const generateInvoiceContent = async (description: string) => {
     }
   });
 
-  return JSON.parse(response.text);
+  // Ensure response text is handled correctly as it might be undefined or empty
+  const text = response.text?.trim() || "[]";
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    console.error("Failed to parse AI response as JSON:", e);
+    return [];
+  }
 };

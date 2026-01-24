@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo, useRef } from 'react';
-import { Plus, Trash2, Download, Wand2, RefreshCcw, Printer, Image as ImageIcon, Settings, Info, Palette, FileImage, FileText, Phone, Mail } from 'lucide-react';
+import { Plus, Trash2, Download, Wand2, RefreshCcw, Printer, Image as ImageIcon, Settings, Info, Palette, FileImage, FileText, Phone, Mail, RotateCcw, Hash, LayoutGrid, CheckCircle } from 'lucide-react';
 import { Service, InvoiceSettings } from './types';
 import { generateInvoiceContent } from './services/geminiService';
 import InvoicePreview from './components/InvoicePreview';
@@ -8,21 +8,23 @@ import * as htmlToImage from 'html-to-image';
 
 const App: React.FC = () => {
   const [services, setServices] = useState<Service[]>([
-    { id: '1', name: 'تصميم شعار احترافي', qty: 1, price: 500 },
-    { id: '2', name: 'برمجة صفحة هبوط', qty: 1, price: 1200 },
+    { id: '1', name: 'تصميم هوية بصرية متكاملة', qty: 1, price: 2500 },
+    { id: '2', name: 'تطوير متجر إلكتروني احترافي', qty: 1, price: 4500 },
   ]);
   
+  const defaultTheme = {
+    primary: '#1e293b', 
+    secondary: '#334155', 
+    accent: '#f59e0b' 
+  };
+
   const [settings, setSettings] = useState<InvoiceSettings>({
-    notes: "مدة التنفيذ: 3 أيام من تاريخ الدفع.\nيتم تسليم نموذج أولي ورقي خلال هذه الفترة للتأكيد.",
-    phone: "+967 777 111 699",
-    email: "m774427746@gmail.com",
+    notes: "• الأسعار تشمل الدعم الفني لمدة 30 يوم.\n• الدفع يتم عبر التحويل البنكي المباشر.\n• صلاحية العرض 7 أيام من تاريخه.",
+    phone: "+966 50 000 0000",
+    email: "contact@business.com",
     logo: null,
-    invoiceNumber: "INV-" + new Date().getFullYear() + "-001",
-    theme: {
-      primary: '#5A2DCC',
-      secondary: '#4B2BC6',
-      accent: '#C8A200'
-    }
+    invoiceNumber: "INV-" + new Date().getFullYear() + "-" + Math.floor(1000 + Math.random() * 9000),
+    theme: { ...defaultTheme }
   });
 
   const [aiLoading, setAiLoading] = useState(false);
@@ -71,6 +73,10 @@ const App: React.FC = () => {
     }));
   };
 
+  const resetTheme = () => {
+    setSettings(prev => ({ ...prev, theme: { ...defaultTheme } }));
+  };
+
   const handleAiSuggest = async () => {
     if (!prompt.trim()) return;
     setAiLoading(true);
@@ -84,23 +90,24 @@ const App: React.FC = () => {
       setPrompt('');
     } catch (error) {
       console.error("AI Error:", error);
-      alert("حدث خطأ أثناء محاولة توليد الخدمات.");
+      alert("فشل في استرداد البيانات.");
     } finally {
       setAiLoading(false);
     }
-  };
-
-  const handlePrint = () => {
-    window.print();
   };
 
   const exportAsImage = async () => {
     if (!previewRef.current) return;
     setExporting(true);
     try {
-      const dataUrl = await htmlToImage.toPng(previewRef.current, { quality: 1.0, pixelRatio: 2 });
+      await new Promise(r => setTimeout(r, 200));
+      const dataUrl = await htmlToImage.toPng(previewRef.current, { 
+        quality: 1.0, 
+        pixelRatio: 4,
+        backgroundColor: '#ffffff'
+      });
       const link = document.createElement('a');
-      link.download = `invoice-${settings.invoiceNumber}.png`;
+      link.download = `فاتورة-${settings.invoiceNumber}.png`;
       link.href = dataUrl;
       link.click();
     } catch (err) {
@@ -111,192 +118,108 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row overflow-hidden">
-      {/* Sidebar - Controls */}
-      <div className="w-full md:w-1/3 lg:w-1/4 bg-white border-l border-slate-200 p-6 overflow-y-auto no-print scrollbar-hide shadow-xl z-10">
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-black text-slate-800 tracking-tight">صانع الفواتير</h1>
-          <div className="bg-slate-100 text-slate-600 p-2 rounded-lg cursor-help hover:bg-slate-200 transition-colors">
-            <Info size={18} />
+    <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 font-main">
+      {/* Sidebar Controls */}
+      <aside className="w-full md:w-80 lg:w-[420px] bg-white border-l border-slate-200 p-6 md:p-8 md:overflow-y-auto no-print scrollbar-hide z-20 flex flex-col gap-8 shadow-sm">
+        <header className="flex items-center justify-between">
+          <div className="flex flex-col">
+            <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">التسعير الذكي</h1>
+            <p className="text-[8px] text-slate-400 font-black uppercase tracking-widest">Business Studio V1.0</p>
           </div>
-        </div>
+          <button onClick={resetTheme} className="text-slate-300 hover:text-slate-900 transition-colors bg-slate-50 p-2 rounded-xl">
+            <RotateCcw size={18} />
+          </button>
+        </header>
 
-        {/* Logo & General Settings */}
-        <section className="mb-8 space-y-4">
-           <div className="flex items-center gap-2 text-slate-700 font-bold text-sm mb-2">
-             <Settings size={16} /> الإعدادات العامة
-           </div>
-           
-           <div 
-             onClick={() => fileInputRef.current?.click()}
-             className="border-2 border-dashed border-slate-200 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer hover:border-purple-400 hover:bg-purple-50 transition-all group"
-           >
-             <input type="file" ref={fileInputRef} onChange={handleLogoUpload} className="hidden" accept="image/*" />
-             {settings.logo ? (
-               <div className="relative group">
-                 <img src={settings.logo} alt="Logo" className="h-20 object-contain rounded-lg" />
-                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center rounded-lg transition-opacity">
-                    <ImageIcon className="text-white" size={24} />
+        {/* Identity Section */}
+        <section className="space-y-6 bg-slate-50/50 p-6 rounded-[2rem] border border-slate-100">
+           <div className="grid grid-cols-2 gap-4">
+              <div 
+                onClick={() => fileInputRef.current?.click()}
+                className="aspect-square border-2 border-dashed border-slate-200 rounded-[1.5rem] flex flex-col items-center justify-center cursor-pointer hover:border-indigo-500 transition-all group bg-white shadow-sm overflow-hidden"
+              >
+                <input type="file" ref={fileInputRef} onChange={handleLogoUpload} className="hidden" accept="image/*" />
+                {settings.logo ? (
+                  <img src={settings.logo} alt="Logo" className="w-full h-full object-contain p-4" />
+                ) : (
+                  <div className="flex flex-col items-center gap-2">
+                    <ImageIcon size={20} className="text-slate-300 group-hover:text-indigo-500" />
+                    <span className="text-[8px] text-slate-400 font-black uppercase">Logo</span>
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-col gap-3">
+                 <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+                    <label className="text-[7px] font-black text-slate-400 uppercase block mb-1">Brand Color</label>
+                    <input type="color" value={settings.theme.primary} onChange={(e) => updateTheme('primary', e.target.value)} className="w-full h-8 cursor-pointer bg-transparent border-none rounded-lg" />
                  </div>
-               </div>
-             ) : (
-               <>
-                 <ImageIcon size={24} className="text-slate-400 group-hover:text-purple-500 mb-2 transition-colors" />
-                 <span className="text-xs text-slate-500 text-center font-medium">ارفع شعارك الشخصي</span>
-               </>
-             )}
+                 <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm">
+                    <label className="text-[7px] font-black text-slate-400 uppercase block mb-1">Accent Color</label>
+                    <input type="color" value={settings.theme.accent} onChange={(e) => updateTheme('accent', e.target.value)} className="w-full h-8 cursor-pointer bg-transparent border-none rounded-lg" />
+                 </div>
+              </div>
            </div>
 
-           <div className="grid grid-cols-1 gap-3">
-             <div>
-               <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">رقم الفاتورة</label>
-               <input 
-                 type="text" 
-                 value={settings.invoiceNumber}
-                 onChange={(e) => setSettings(prev => ({ ...prev, invoiceNumber: e.target.value }))}
-                 className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-purple-200 outline-none transition-all"
-               />
+           <div className="space-y-3">
+             <div className="flex flex-col">
+               <label className="text-[8px] font-black text-slate-400 uppercase mb-2 mr-2">رقم المرجع / Reference</label>
+               <input type="text" value={settings.invoiceNumber} onChange={(e) => setSettings(prev => ({ ...prev, invoiceNumber: e.target.value }))} className="w-full p-4 bg-white border border-slate-200 rounded-2xl text-xs font-black text-slate-700 outline-none focus:border-indigo-500 transition-colors" />
+             </div>
+             <div className="grid grid-cols-2 gap-3">
+                <div className="relative">
+                  <Phone size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+                  <input type="text" value={settings.phone} onChange={(e) => setSettings(prev => ({ ...prev, phone: e.target.value }))} placeholder="رقم الهاتف" className="w-full pl-3 pr-8 py-3 bg-white border border-slate-200 rounded-xl text-[11px] font-bold outline-none focus:border-indigo-500" />
+                </div>
+                <div className="relative">
+                  <Mail size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+                  <input type="email" value={settings.email} onChange={(e) => setSettings(prev => ({ ...prev, email: e.target.value }))} placeholder="البريد" className="w-full pl-3 pr-8 py-3 bg-white border border-slate-200 rounded-xl text-[11px] font-bold outline-none focus:border-indigo-500" />
+                </div>
              </div>
            </div>
         </section>
 
-        {/* Contact Information Settings */}
-        <section className="mb-8 p-4 bg-slate-50 rounded-xl border border-slate-200">
-          <div className="flex items-center gap-2 text-slate-700 font-bold text-sm mb-4">
-            <Phone size={16} /> معلومات التواصل
-          </div>
-          <div className="space-y-3">
-            <div>
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">رقم الهاتف</label>
-              <div className="relative">
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"><Phone size={14} /></span>
-                <input 
-                  type="text" 
-                  value={settings.phone}
-                  onChange={(e) => setSettings(prev => ({ ...prev, phone: e.target.value }))}
-                  className="w-full p-2.5 pr-9 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-purple-200 outline-none transition-all"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">البريد الإلكتروني</label>
-              <div className="relative">
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"><Mail size={14} /></span>
-                <input 
-                  type="email" 
-                  value={settings.email}
-                  onChange={(e) => setSettings(prev => ({ ...prev, email: e.target.value }))}
-                  className="w-full p-2.5 pr-9 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-purple-200 outline-none transition-all"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Theme Customization */}
-        <section className="mb-8 p-4 bg-slate-50 rounded-xl border border-slate-200">
-          <div className="flex items-center gap-2 text-slate-700 font-bold text-sm mb-4">
-            <Palette size={16} /> تخصيص الثيم
-          </div>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-600">اللون الأساسي</span>
-              <input 
-                type="color" 
-                value={settings.theme.primary} 
-                onChange={(e) => updateTheme('primary', e.target.value)}
-                className="w-10 h-6 cursor-pointer bg-transparent border-none"
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-600">اللون الثانوي</span>
-              <input 
-                type="color" 
-                value={settings.theme.secondary} 
-                onChange={(e) => updateTheme('secondary', e.target.value)}
-                className="w-10 h-6 cursor-pointer bg-transparent border-none"
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-600">لون الملاحظات</span>
-              <input 
-                type="color" 
-                value={settings.theme.accent} 
-                onChange={(e) => updateTheme('accent', e.target.value)}
-                className="w-10 h-6 cursor-pointer bg-transparent border-none"
-              />
-            </div>
-          </div>
-        </section>
-
         {/* AI Generator */}
-        <section className="mb-8 p-4 bg-purple-50 rounded-xl border border-purple-100">
-          <label className="block text-sm font-bold text-purple-800 mb-2 flex items-center gap-2">
-            <Wand2 size={16} /> اقتراح ذكي (Gemini)
-          </label>
-          <textarea 
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="مثال: فاتورة لمحل ورد..."
-            className="w-full p-3 text-sm border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-400 outline-none transition-all resize-none h-20 bg-white"
-          />
-          <button 
-            onClick={handleAiSuggest}
-            disabled={aiLoading}
-            className="w-full mt-3 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-300 text-white py-2.5 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-md"
-          >
-            {aiLoading ? <RefreshCcw className="animate-spin" size={16} /> : <Wand2 size={16} />}
-            توليد ذكي
-          </button>
+        <section className="p-6 bg-slate-900 rounded-[2rem] space-y-4 shadow-xl relative overflow-hidden group">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2"></div>
+          <div className="relative z-10">
+            <label className="flex items-center gap-2 text-white font-black text-[9px] uppercase tracking-widest mb-3">
+              <Wand2 size={14} className="text-indigo-400" /> اقتراح المحتوى بالذكاء الاصطناعي
+            </label>
+            <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="مثال: فاتورة تصميم تطبيق جوال..." className="w-full p-4 text-[11px] bg-white/5 border border-white/10 rounded-2xl text-white outline-none resize-none h-20 font-bold placeholder:text-slate-600 focus:border-white/30 transition-all" />
+            <button onClick={handleAiSuggest} disabled={aiLoading} className="w-full mt-3 bg-white text-slate-900 py-3.5 rounded-xl text-[10px] font-black flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg hover:bg-slate-50">
+              {aiLoading ? <RefreshCcw className="animate-spin" size={14} /> : <Wand2 size={14} />}
+              توليد البنود آلياً
+            </button>
+          </div>
         </section>
 
-        {/* Services Editor */}
-        <section className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-slate-700 flex items-center gap-2">
-               قائمة الخدمات
-            </h2>
-            <button 
-              onClick={addService}
-              className="bg-purple-600 text-white p-1.5 rounded-lg hover:bg-purple-700 transition-all shadow-sm"
-            >
+        {/* Services List */}
+        <section className="flex-1 space-y-5">
+          <div className="flex items-center justify-between px-2">
+            <h3 className="text-slate-900 font-black text-[10px] uppercase tracking-widest flex items-center gap-2">
+              <LayoutGrid size={14} className="text-indigo-500" />
+              قائمة الخدمات
+            </h3>
+            <button onClick={addService} className="bg-slate-900 text-white p-2 rounded-xl hover:scale-110 active:scale-90 transition-all shadow-md">
               <Plus size={18} />
             </button>
           </div>
           
-          <div className="space-y-3">
+          <div className="space-y-4 max-h-[300px] md:max-h-none overflow-y-auto pr-1 scrollbar-hide">
             {services.map((service) => (
-              <div key={service.id} className="p-4 border border-slate-100 rounded-xl bg-slate-50/50 group hover:border-purple-200 transition-all">
-                <div className="flex justify-between items-start gap-2 mb-2">
-                   <input 
-                    type="text"
-                    value={service.name}
-                    onChange={(e) => updateService(service.id, 'name', e.target.value)}
-                    placeholder="اسم الخدمة"
-                    className="flex-1 bg-transparent border-b border-slate-200 pb-1 text-sm focus:border-purple-500 outline-none transition-colors"
-                  />
-                  <button onClick={() => removeService(service.id)} className="text-slate-300 hover:text-red-500 transition-colors">
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col">
-                    <label className="text-[10px] text-slate-400 mb-1">الكمية</label>
-                    <input 
-                      type="number"
-                      value={service.qty}
-                      onChange={(e) => updateService(service.id, 'qty', parseInt(e.target.value) || 0)}
-                      className="w-full bg-transparent border-b border-slate-200 text-sm focus:border-purple-500 outline-none"
-                    />
+              <div key={service.id} className="p-5 bg-white border border-slate-100 rounded-3xl shadow-sm relative group hover:shadow-md transition-all border-r-4" style={{ borderRightColor: settings.theme.primary }}>
+                <button onClick={() => removeService(service.id)} className="absolute left-3 top-3 text-slate-200 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100">
+                  <Trash2 size={14} />
+                </button>
+                <input type="text" value={service.name} onChange={(e) => updateService(service.id, 'name', e.target.value)} className="w-full bg-transparent text-xs font-black text-slate-800 border-b border-slate-50 mb-3 outline-none" placeholder="اسم الخدمة" />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-slate-50 p-2 rounded-xl">
+                    <label className="text-[7px] font-black text-slate-400 block uppercase mb-1">الكمية</label>
+                    <input type="number" value={service.qty} onChange={(e) => updateService(service.id, 'qty', parseInt(e.target.value) || 0)} className="bg-transparent w-full text-center font-bold text-xs tabular-nums outline-none" />
                   </div>
-                  <div className="flex flex-col">
-                    <label className="text-[10px] text-slate-400 mb-1">السعر</label>
-                    <input 
-                      type="number"
-                      value={service.price}
-                      onChange={(e) => updateService(service.id, 'price', parseFloat(e.target.value) || 0)}
-                      className="w-full bg-transparent border-b border-slate-200 text-sm focus:border-purple-500 outline-none font-bold"
-                    />
+                  <div className="bg-slate-50 p-2 rounded-xl">
+                    <label className="text-[7px] font-black text-slate-400 block uppercase mb-1">السعر</label>
+                    <input type="number" value={service.price} onChange={(e) => updateService(service.id, 'price', parseFloat(e.target.value) || 0)} className="bg-transparent w-full text-center font-black text-indigo-600 text-xs tabular-nums outline-none" />
                   </div>
                 </div>
               </div>
@@ -304,49 +227,33 @@ const App: React.FC = () => {
           </div>
         </section>
 
-        {/* Notes Editor */}
-        <section className="mb-8">
-          <label className="text-sm font-bold text-slate-700 flex items-center gap-2 mb-2">
-            <Info size={16} /> الملاحظات
-          </label>
-          <textarea 
-            value={settings.notes}
-            onChange={(e) => setSettings(prev => ({ ...prev, notes: e.target.value }))}
-            className="w-full p-3 text-xs border border-slate-200 rounded-lg focus:ring-1 focus:ring-purple-400 outline-none min-h-[80px] bg-slate-50"
-          />
-        </section>
-
-        {/* Footer Actions */}
-        <div className="mt-8 pt-6 border-t border-slate-200 bg-white sticky bottom-0 space-y-3">
-            <div className="flex justify-between items-center mb-4 px-2">
-                <span className="text-slate-500 font-bold uppercase text-xs">الإجمالي</span>
-                <span className="text-2xl font-black text-purple-600">{total.toLocaleString()} رس</span>
+        {/* Global Actions */}
+        <footer className="pt-6 border-t border-slate-100 space-y-4 bg-white">
+            <div className="flex flex-col items-center mb-4">
+                <span className="text-slate-300 font-black text-[9px] uppercase tracking-[0.3em] mb-1">Final Valuation</span>
+                <span className="text-3xl font-black text-slate-900 tabular-nums tracking-tighter">
+                  {total.toLocaleString()} 
+                  <span className="text-[10px] text-indigo-600 uppercase ml-1 tracking-widest font-bold">SAR</span>
+                </span>
             </div>
             
-            <div className="grid grid-cols-2 gap-2">
-                <button 
-                    onClick={handlePrint}
-                    className="flex items-center justify-center gap-2 bg-slate-900 hover:bg-black text-white py-3 rounded-xl text-sm font-bold shadow-lg transition-transform active:scale-95"
-                >
-                    <FileText size={18} /> PDF
-                </button>
-                <button 
-                    onClick={exportAsImage}
-                    disabled={exporting}
-                    className="flex items-center justify-center gap-2 bg-white border-2 border-slate-900 text-slate-900 hover:bg-slate-50 py-3 rounded-xl text-sm font-bold shadow-md transition-transform active:scale-95 disabled:opacity-50"
-                >
-                    {exporting ? <RefreshCcw className="animate-spin" size={18} /> : <FileImage size={18} />} صورة PNG
-                </button>
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={() => window.print()} className="bg-slate-900 text-white py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-black active:scale-95 transition-all shadow-xl">
+                  <Printer size={16} /> طباعة
+              </button>
+              <button onClick={exportAsImage} disabled={exporting} className="bg-white border-2 border-slate-100 text-slate-600 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-95 transition-all hover:border-slate-900 hover:text-slate-900">
+                  {exporting ? <RefreshCcw className="animate-spin" size={16} /> : <FileImage size={16} />} صورة
+              </button>
             </div>
-        </div>
-      </div>
+        </footer>
+      </aside>
 
-      {/* Main Content - Preview */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-12 flex justify-center bg-slate-100 scrollbar-hide">
-        <div className="w-full max-w-[800px]" ref={previewRef}>
+      {/* Main Preview Area */}
+      <main className="flex-1 overflow-y-auto p-4 md:p-12 lg:p-20 flex justify-center bg-slate-50/50 scrollbar-hide">
+        <div className="w-full max-w-[850px] mb-20 transform scale-[0.9] md:scale-100 origin-top" ref={previewRef}>
            <InvoicePreview services={services} total={total} settings={settings} />
         </div>
-      </div>
+      </main>
     </div>
   );
 };
